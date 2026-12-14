@@ -1,116 +1,79 @@
 
---// Universal Converter
---// TEXT <-> BINARY <-> HASH
---// Roblox Luau compatible
+local function Converter(value, chosen, direction, target)
+    local function textToBinary(str)
+        local result = {}
 
-local Converter = {}
-
---// TEXT TO BINARY
-function Converter.TextToBinary(text)
-    local output = {}
-
-    for i = 1, #text do
-        local byte = string.byte(text, i)
-        local binary = ""
-
-        for bit = 7, 0, -1 do
-            if bit32.band(byte, 2 ^ bit) ~= 0 then
-                binary ..= "1"
-            else
-                binary ..= "0"
-            end
+        for i = 1, #str do
+            result[#result + 1] = string.format("%08b", string.byte(str, i))
         end
 
-        output[#output + 1] = binary
+        return table.concat(result)
     end
 
-    return table.concat(output)
-end
+    local function binaryToText(str)
+        assert(#str % 8 == 0, "Invalid binary length")
+        assert(str:match("^[01]*$"), "Invalid binary")
 
---// BINARY TO TEXT
-function Converter.BinaryToText(binary)
-    assert(#binary % 8 == 0, "Binary length must be divisible by 8")
-    assert(binary:match("^[01]*$"), "Invalid binary characters")
+        local result = {}
 
-    local output = {}
+        for i = 1, #str, 8 do
+            result[#result + 1] = string.char(tonumber(str:sub(i, i + 7), 2))
+        end
 
-    for i = 1, #binary, 8 do
-        local byte = binary:sub(i, i + 7)
-        output[#output + 1] = string.char(tonumber(byte, 2))
+        return table.concat(result)
     end
 
-    return table.concat(output)
-end
+    local function hashToBinary(str)
+        assert(str:match("^[# ]*$"), "Invalid HASH")
 
---// BINARY TO HASH
-function Converter.BinaryToHash(binary)
-    assert(binary:match("^[01]*$"), "Invalid binary characters")
-
-    return binary:gsub("1", "#"):gsub("0", " ")
-end
-
---// HASH TO BINARY
-function Converter.HashToBinary(hash)
-    assert(hash:match("^[# ]*$"), "Invalid HASH characters")
-
-    return hash:gsub("#", "1"):gsub(" ", "0")
-end
-
---// CONVERT INPUT TO BINARY
-local function ToBinary(value, format)
-    format = string.upper(format)
-
-    if format == "TEXT" then
-        return Converter.TextToBinary(value)
-
-    elseif format == "BINARY" then
-        assert(value:match("^[01]*$"), "Invalid binary")
-        return value
-
-    elseif format == "HASH" then
-        return Converter.HashToBinary(value)
+        return (str:gsub("#", "1"):gsub(" ", "0"))
     end
 
-    error("Unknown input format: " .. format)
-end
+    local function binaryToHash(str)
+        assert(str:match("^[01]*$"), "Invalid binary")
 
---// MAIN CONVERTER
-function Converter.Convert(value, chosen, inout, chosen2)
-    assert(type(value) == "string", "Value must be a string")
-    assert(type(chosen) == "string", "Input/output format required")
-    assert(type(inout) == "string", "Direction required")
-    assert(type(chosen2) == "string", "Second format required")
+        return (str:gsub("1", "#"):gsub("0", " "))
+    end
 
-    chosen = string.upper(chosen)
-    chosen2 = string.upper(chosen2)
-    inout = string.upper(inout)
+    local function toBinary(str, format)
+        format = format:upper()
+
+        if format == "TEXT" then
+            return textToBinary(str)
+        elseif format == "BINARY" then
+            assert(str:match("^[01]*$"), "Invalid binary")
+            return str
+        elseif format == "HASH" then
+            return hashToBinary(str)
+        end
+
+        error("Unknown format: " .. format)
+    end
+
+    chosen = chosen:upper()
+    direction = direction:upper()
+    target = target:upper()
 
     local binary
-    local outputFormat
 
-    if inout == "TO" then
-        binary = ToBinary(value, chosen)
-        outputFormat = chosen2
-
-    elseif inout == "FROM" then
-        binary = ToBinary(value, chosen2)
-        outputFormat = chosen
-
+    if direction == "TO" then
+        binary = toBinary(value, chosen)
+    elseif direction == "FROM" then
+        binary = toBinary(value, target)
+        chosen, target = target, chosen
     else
         error("Direction must be TO or FROM")
     end
 
-    if outputFormat == "BINARY" then
+    if target == "BINARY" then
         return binary
-
-    elseif outputFormat == "TEXT" then
-        return Converter.BinaryToText(binary)
-
-    elseif outputFormat == "HASH" then
-        return Converter.BinaryToHash(binary)
+    elseif target == "HASH" then
+        return binaryToHash(binary)
+    elseif target == "TEXT" then
+        return binaryToText(binary)
     end
 
-    error("Unknown output format: " .. outputFormat)
+    error("Unknown target format: " .. target)
 end
 
 return Converter
