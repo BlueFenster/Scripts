@@ -1,8 +1,12 @@
 
 --// Universal Converter
 --// TEXT <-> BINARY <-> HASH
+--// Roblox Luau compatible
 
-local function TextToBinary(text)
+local Converter = {}
+
+--// TEXT TO BINARY
+function Converter.TextToBinary(text)
     local output = {}
 
     for i = 1, #text do
@@ -10,82 +14,103 @@ local function TextToBinary(text)
         local binary = ""
 
         for bit = 7, 0, -1 do
-            binary ..= (bit32.band(byte, 2 ^ bit) ~= 0) and "1" or "0"
+            if bit32.band(byte, 2 ^ bit) ~= 0 then
+                binary ..= "1"
+            else
+                binary ..= "0"
+            end
         end
 
-        table.insert(output, binary)
-    end
-
-    return table.concat(output, " ")
-end
-
-local function BinaryToText(binary)
-    local output = {}
-
-    for byte in binary:gmatch("[01]+") do
-        assert(#byte == 8, "Invalid binary byte")
-        table.insert(output, string.char(tonumber(byte, 2)))
+        output[#output + 1] = binary
     end
 
     return table.concat(output)
 end
 
-local function BinaryToHash(binary)
+--// BINARY TO TEXT
+function Converter.BinaryToText(binary)
+    assert(#binary % 8 == 0, "Binary length must be divisible by 8")
+    assert(binary:match("^[01]*$"), "Invalid binary characters")
+
+    local output = {}
+
+    for i = 1, #binary, 8 do
+        local byte = binary:sub(i, i + 7)
+        output[#output + 1] = string.char(tonumber(byte, 2))
+    end
+
+    return table.concat(output)
+end
+
+--// BINARY TO HASH
+function Converter.BinaryToHash(binary)
+    assert(binary:match("^[01]*$"), "Invalid binary characters")
+
     return binary:gsub("1", "#"):gsub("0", " ")
 end
 
-local function HashToBinary(hash)
-    local output = {}
+--// HASH TO BINARY
+function Converter.HashToBinary(hash)
+    assert(hash:match("^[# ]*$"), "Invalid HASH characters")
 
-    for i = 1, #hash do
-        local char = hash:sub(i, i)
-
-        if char == "#" then
-            output[#output + 1] = "1"
-        elseif char == " " then
-            output[#output + 1] = "0"
-        end
-    end
-
-    return table.concat(output)
+    return hash:gsub("#", "1"):gsub(" ", "0")
 end
 
+--// CONVERT INPUT TO BINARY
 local function ToBinary(value, format)
     format = string.upper(format)
 
     if format == "TEXT" then
-        return TextToBinary(value)
+        return Converter.TextToBinary(value)
+
     elseif format == "BINARY" then
+        assert(value:match("^[01]*$"), "Invalid binary")
         return value
+
     elseif format == "HASH" then
-        return HashToBinary(value)
+        return Converter.HashToBinary(value)
     end
 
-    error("Unknown format: " .. tostring(format))
+    error("Unknown input format: " .. format)
 end
-local function Converter(value, chosen, inout, chosen2)
+
+--// MAIN CONVERTER
+function Converter.Convert(value, chosen, inout, chosen2)
+    assert(type(value) == "string", "Value must be a string")
+    assert(type(chosen) == "string", "Input/output format required")
+    assert(type(inout) == "string", "Direction required")
+    assert(type(chosen2) == "string", "Second format required")
+
     chosen = string.upper(chosen)
     chosen2 = string.upper(chosen2)
     inout = string.upper(inout)
 
-    local binary = ToBinary(value, chosen)
+    local binary
+    local outputFormat
 
-    if chosen2 == "BINARY" then
-        return binary
+    if inout == "TO" then
+        binary = ToBinary(value, chosen)
+        outputFormat = chosen2
 
-    elseif chosen2 == "TEXT" then
-        return BinaryToText(binary)
+    elseif inout == "FROM" then
+        binary = ToBinary(value, chosen2)
+        outputFormat = chosen
 
-    elseif chosen2 == "HASH" then
-        return BinaryToHash(binary)
+    else
+        error("Direction must be TO or FROM")
     end
 
-    error("Unknown output format: " .. chosen2)
-end
+    if outputFormat == "BINARY" then
+        return binary
 
-return Converter
---// Example:
--- print(Converter("Hello", "TEXT", "TO", "BINARY"))
--- print(Converter("Hello", "TEXT", "TO", "HASH"))
+    elseif outputFormat == "TEXT" then
+        return Converter.BinaryToText(binary)
+
+    elseif outputFormat == "HASH" then
+        return Converter.BinaryToHash(binary)
+    end
+
+    error("Unknown output format: " .. outputFormat)
+end
 
 return Converter
