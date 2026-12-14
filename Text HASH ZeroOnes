@@ -1,79 +1,60 @@
 
-local function Converter(value, chosen, direction, target)
-    local function textToBinary(str)
+local function Converter(value, from, direction, to)
+    local function encode(text)
         local result = {}
-
-        for i = 1, #str do
-            result[#result + 1] = string.format("%08b", string.byte(str, i))
+        for i = 1, #text do
+            result[i] = string.format("%08b", string.byte(text, i))
         end
-
         return table.concat(result)
     end
 
-    local function binaryToText(str)
-        assert(#str % 8 == 0, "Invalid binary length")
-        assert(str:match("^[01]*$"), "Invalid binary")
+    local function decode(binary)
+        assert(#binary % 8 == 0, "Invalid binary length")
+        assert(binary:match("^[01]*$"), "Invalid binary")
 
         local result = {}
-
-        for i = 1, #str, 8 do
-            result[#result + 1] = string.char(tonumber(str:sub(i, i + 7), 2))
+        for i = 1, #binary, 8 do
+            result[#result + 1] = string.char(tonumber(binary:sub(i, i + 7), 2))
         end
-
         return table.concat(result)
     end
 
-    local function hashToBinary(str)
-        assert(str:match("^[# ]*$"), "Invalid HASH")
-
-        return (str:gsub("#", "1"):gsub(" ", "0"))
-    end
-
-    local function binaryToHash(str)
-        assert(str:match("^[01]*$"), "Invalid binary")
-
-        return (str:gsub("1", "#"):gsub("0", " "))
-    end
-
-    local function toBinary(str, format)
+    local function toBinary(input, format)
         format = format:upper()
 
         if format == "TEXT" then
-            return textToBinary(str)
+            return encode(input)
         elseif format == "BINARY" then
-            assert(str:match("^[01]*$"), "Invalid binary")
-            return str
+            assert(input:match("^[01]*$"), "Invalid binary")
+            return input
         elseif format == "HASH" then
-            return hashToBinary(str)
+            assert(input:match("^[# ]*$"), "Invalid HASH")
+            return (input:gsub("#", "1"):gsub(" ", "0"))
         end
 
         error("Unknown format: " .. format)
     end
 
-    chosen = chosen:upper()
-    direction = direction:upper()
-    target = target:upper()
+    local inputFormat = from:upper()
+    local outputFormat = to:upper()
 
-    local binary
-
-    if direction == "TO" then
-        binary = toBinary(value, chosen)
-    elseif direction == "FROM" then
-        binary = toBinary(value, target)
-        chosen, target = target, chosen
-    else
+    if direction:upper() == "FROM" then
+        inputFormat, outputFormat = outputFormat, inputFormat
+    elseif direction:upper() ~= "TO" then
         error("Direction must be TO or FROM")
     end
 
-    if target == "BINARY" then
+    local binary = toBinary(value, inputFormat)
+
+    if outputFormat == "BINARY" then
         return binary
-    elseif target == "HASH" then
-        return binaryToHash(binary)
-    elseif target == "TEXT" then
-        return binaryToText(binary)
+    elseif outputFormat == "HASH" then
+        return (binary:gsub("1", "#"):gsub("0", " "))
+    elseif outputFormat == "TEXT" then
+        return decode(binary)
     end
 
-    error("Unknown target format: " .. target)
+    error("Unknown output format: " .. outputFormat)
 end
 
 return Converter
