@@ -1,0 +1,121 @@
+
+--// Universal Text Converter
+--// TEXT <-> BINARY <-> HASH
+
+local Converter = {}
+
+local Formats = {
+    TEXT = "TEXT",
+    BINARY = "BINARY",
+    HASH = "HASH"
+}
+
+-- Convert text into binary
+local function TextToBinary(text)
+    local output = {}
+
+    for i = 1, #text do
+        local byte = string.byte(text, i)
+        local binary = ""
+
+        for bit = 7, 0, -1 do
+            binary ..= (bit32.band(byte, bit32.lshift(1, bit)) ~= 0) and "1" or "0"
+        end
+
+        table.insert(output, binary)
+    end
+
+    return table.concat(output, " ")
+end
+
+-- Convert binary into text
+local function BinaryToText(binary)
+    local output = {}
+
+    for byte in binary:gmatch("[01]+") do
+        if #byte ~= 8 then
+            error("Invalid binary byte: " .. byte)
+        end
+
+        table.insert(output, string.char(tonumber(byte, 2)))
+    end
+
+    return table.concat(output)
+end
+
+-- Convert binary into hash
+local function BinaryToHash(binary)
+    return binary:gsub("1", "#"):gsub("0", " ")
+end
+
+-- Convert hash into binary
+local function HashToBinary(hash)
+    local output = {}
+
+    for i = 1, #hash do
+        local char = hash:sub(i, i)
+
+        if char == "#" then
+            output[#output + 1] = "1"
+        elseif char == " " then
+            output[#output + 1] = "0"
+        end
+    end
+
+    return table.concat(output)
+end
+
+-- Convert anything into binary first
+local function ToBinary(value, format)
+    format = string.upper(format)
+
+    if format == "TEXT" then
+        return TextToBinary(value)
+
+    elseif format == "BINARY" then
+        return value
+
+    elseif format == "HASH" then
+        return HashToBinary(value)
+    end
+
+    error("Unknown format: " .. tostring(format))
+end
+
+-- Main converter
+function Converter.Convert(value, chosen, inout, chosen2)
+    chosen = string.upper(chosen)
+    chosen2 = string.upper(chosen2)
+
+    local binary = ToBinary(value, chosen)
+
+    if inout == "TO" then
+        if chosen2 == "BINARY" then
+            return binary
+
+        elseif chosen2 == "TEXT" then
+            return BinaryToText(binary)
+
+        elseif chosen2 == "HASH" then
+            return BinaryToHash(binary)
+        end
+
+    elseif inout == "FROM" then
+        -- Reverse direction
+        local original = ToBinary(value, chosen2)
+
+        if chosen == "BINARY" then
+            return original
+
+        elseif chosen == "TEXT" then
+            return BinaryToText(original)
+
+        elseif chosen == "HASH" then
+            return BinaryToHash(original)
+        end
+    end
+
+    error("Invalid conversion settings")
+end
+
+return Converter
