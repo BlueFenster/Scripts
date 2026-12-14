@@ -68,21 +68,14 @@ local function Converter(value, chosen, inout, chosen2)
     chosen2 = string.upper(chosen2)
     inout = string.upper(inout)
 
-    local binary
-
-    if inout == "TO" then
-        binary = ToBinary(value, chosen)
-    elseif inout == "FROM" then
-        binary = ToBinary(value, chosen2)
-        chosen, chosen2 = chosen2, chosen
-    else
-        error("Invalid direction: use TO or FROM")
-    end
+    local binary = ToBinary(value, chosen)
 
     if chosen2 == "BINARY" then
         return binary
+
     elseif chosen2 == "TEXT" then
         return BinaryToText(binary)
+
     elseif chosen2 == "HASH" then
         return BinaryToHash(binary)
     end
@@ -90,6 +83,7 @@ local function Converter(value, chosen, inout, chosen2)
     error("Unknown output format: " .. chosen2)
 end
 
+return Converter
 --// Example:
 -- print(Converter("Hello", "TEXT", "TO", "BINARY"))
 -- print(Converter("Hello", "TEXT", "TO", "HASH"))
