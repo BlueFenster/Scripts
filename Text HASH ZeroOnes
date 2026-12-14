@@ -2,7 +2,7 @@
 --// Universal Converter
 --// TEXT <-> BINARY <-> HASH
 
-function TextToBinary(text)
+local function TextToBinary(text)
     local output = {}
 
     for i = 1, #text do
@@ -19,7 +19,7 @@ function TextToBinary(text)
     return table.concat(output, " ")
 end
 
-function BinaryToText(binary)
+local function BinaryToText(binary)
     local output = {}
 
     for byte in binary:gmatch("[01]+") do
@@ -30,11 +30,11 @@ function BinaryToText(binary)
     return table.concat(output)
 end
 
-function BinaryToHash(binary)
+local function BinaryToHash(binary)
     return binary:gsub("1", "#"):gsub("0", " ")
 end
 
-function HashToBinary(hash)
+local function HashToBinary(hash)
     local output = {}
 
     for i = 1, #hash do
@@ -50,7 +50,7 @@ function HashToBinary(hash)
     return table.concat(output)
 end
 
-function ToBinary(value, format)
+local function ToBinary(value, format)
     format = string.upper(format)
 
     if format == "TEXT" then
@@ -63,8 +63,7 @@ function ToBinary(value, format)
 
     error("Unknown format: " .. tostring(format))
 end
-
-function Converter(value, chosen, inout, chosen2)
+local function Converter(value, chosen, inout, chosen2)
     chosen = string.upper(chosen)
     chosen2 = string.upper(chosen2)
     inout = string.upper(inout)
