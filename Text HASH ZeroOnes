@@ -2,14 +2,7 @@
 --// Universal Converter
 --// TEXT <-> BINARY <-> HASH
 
-local Converter = {}
-
--- Supported formats:
--- TEXT
--- BINARY
--- HASH
-
-local function TextToBinary(text)
+function TextToBinary(text)
     local output = {}
 
     for i = 1, #text do
@@ -26,23 +19,22 @@ local function TextToBinary(text)
     return table.concat(output, " ")
 end
 
-local function BinaryToText(binary)
+function BinaryToText(binary)
     local output = {}
 
     for byte in binary:gmatch("[01]+") do
         assert(#byte == 8, "Invalid binary byte")
-
         table.insert(output, string.char(tonumber(byte, 2)))
     end
 
     return table.concat(output)
 end
 
-local function BinaryToHash(binary)
+function BinaryToHash(binary)
     return binary:gsub("1", "#"):gsub("0", " ")
 end
 
-local function HashToBinary(hash)
+function HashToBinary(hash)
     local output = {}
 
     for i = 1, #hash do
@@ -58,15 +50,13 @@ local function HashToBinary(hash)
     return table.concat(output)
 end
 
-local function ToBinary(value, format)
+function ToBinary(value, format)
     format = string.upper(format)
 
     if format == "TEXT" then
         return TextToBinary(value)
-
     elseif format == "BINARY" then
         return value
-
     elseif format == "HASH" then
         return HashToBinary(value)
     end
@@ -74,7 +64,7 @@ local function ToBinary(value, format)
     error("Unknown format: " .. tostring(format))
 end
 
-function Converter.Convert(value, chosen, inout, chosen2)
+function Converter(value, chosen, inout, chosen2)
     chosen = string.upper(chosen)
     chosen2 = string.upper(chosen2)
     inout = string.upper(inout)
@@ -83,21 +73,17 @@ function Converter.Convert(value, chosen, inout, chosen2)
 
     if inout == "TO" then
         binary = ToBinary(value, chosen)
-
     elseif inout == "FROM" then
         binary = ToBinary(value, chosen2)
         chosen, chosen2 = chosen2, chosen
-
     else
         error("Invalid direction: use TO or FROM")
     end
 
     if chosen2 == "BINARY" then
         return binary
-
     elseif chosen2 == "TEXT" then
         return BinaryToText(binary)
-
     elseif chosen2 == "HASH" then
         return BinaryToHash(binary)
     end
@@ -105,11 +91,6 @@ function Converter.Convert(value, chosen, inout, chosen2)
     error("Unknown output format: " .. chosen2)
 end
 
---// Examples
-
-print(Converter.Convert("Hello", "TEXT", "TO", "BINARY"))
-print(Converter.Convert("Hello", "TEXT", "TO", "HASH"))
-print(Converter.Convert("01000001", "BINARY", "TO", "TEXT"))
-
---// Return the converter table for use in this script
-return Converter
+--// Example:
+-- print(Converter("Hello", "TEXT", "TO", "BINARY"))
+-- print(Converter("Hello", "TEXT", "TO", "HASH"))
