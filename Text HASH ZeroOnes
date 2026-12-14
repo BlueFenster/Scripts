@@ -87,3 +87,5 @@ return Converter
 --// Example:
 -- print(Converter("Hello", "TEXT", "TO", "BINARY"))
 -- print(Converter("Hello", "TEXT", "TO", "HASH"))
+
+return Converter
